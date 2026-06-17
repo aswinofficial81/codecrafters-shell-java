@@ -7,6 +7,6 @@ public class Main {
         // TODO: Uncomment the code below to pass the first stage
         Scanner sc = new Scanner(System.in);
         String input = sc.nextLine();
-        System.out.print(input + "command not found");
+        System.out.println(input + "command not found");
     }
 }
