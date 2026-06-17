@@ -4,34 +4,41 @@ import java.util.Scanner;
 
 public class Main {
 
-    public static void main(String[] args) throws Exception {
-        // TODO: Uncomment the code below to pass the first stage
+    public static void main(String[] args) {
         Scanner sc = new Scanner(System.in);
+
         while (true) {
             System.out.print("$ ");
-            String command = sc.nextLine();
 
+            String command = sc.nextLine();
             String[] parts = command.split(" ", 2);
 
+            // exit builtin
             if (command.equals("exit")) {
                 break;
-            } else if (parts[0].equals("echo")) {
+            } // echo builtin
+            else if (parts[0].equals("echo")) {
                 if (parts.length > 1) {
                     System.out.println(parts[1]);
                 } else {
                     System.out.println();
                 }
-            } else if (parts[0].equals("type")) {
+            } // type builtin
+            else if (parts[0].equals("type")) {
+
+                if (parts.length < 2) {
+                    continue;
+                }
 
                 String cmd = parts[1];
 
+                // builtins
                 if (cmd.equals("echo")
                         || cmd.equals("exit")
                         || cmd.equals("type")) {
 
                     System.out.println(cmd + " is a shell builtin");
                 } else {
-
                     String path = System.getenv("PATH");
                     String[] dirs = path.split(":");
 
@@ -51,7 +58,10 @@ public class Main {
                         System.out.println(cmd + ": not found");
                     }
                 }
+            } else {
+                System.out.println(command + ": command not found");
             }
         }
+
     }
 }
