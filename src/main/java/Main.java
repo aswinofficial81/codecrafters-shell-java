@@ -68,21 +68,27 @@ public class Main {
                 System.out.println(currentDirectory);
                 continue;
             }
-
             if (command.equals("cd")) {
                 if (tokens.length < 2) {
                     continue;
                 }
 
-                Path target = Paths.get(tokens[1]);
+                Path target;
+
+                if (Paths.get(tokens[1]).isAbsolute()) {
+                    target = Paths.get(tokens[1]);
+                } else {
+                    target = currentDirectory.resolve(tokens[1]);
+                }
+
+                target = target.normalize();
 
                 if (Files.exists(target) && Files.isDirectory(target)) {
-                    currentDirectory
-                            = target.toAbsolutePath().normalize();
+                    currentDirectory = target;
                 } else {
-                    System.out.println(
-                            "cd: " + tokens[1] + ": No such file or directory");
+                    System.out.println("cd: " + tokens[1] + ": No such file or directory");
                 }
+
                 continue;
             }
 
