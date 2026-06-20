@@ -245,7 +245,9 @@ public class Main {
 
                 continue;
             }
-
+            if (command.equals("jobs")) {
+                continue;
+            }
             if (command.equals("type")) {
                 if (tokens.length < 2) {
                     continue;
@@ -257,7 +259,8 @@ public class Main {
                         || cmd.equals("exit")
                         || cmd.equals("pwd")
                         || cmd.equals("type")
-                        || cmd.equals("cd")) {
+                        || cmd.equals("cd")
+                        || cmd.equals("jobs")) {
 
                     System.out.println(cmd + " is a shell builtin");
                 } else {
