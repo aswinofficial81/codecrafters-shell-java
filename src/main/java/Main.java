@@ -10,33 +10,43 @@ import java.util.Scanner;
 public class Main {
 
     private static String findExecutable(String command) {
-        String path = System.getenv("PATH");
-        if (path == null) {
+        String pathEnv = System.getenv("PATH");
+
+        if (pathEnv == null) {
             return null;
         }
 
-        for (String dir : path.split(File.pathSeparator)) {
-            Path file = Paths.get(dir, command);
-            if (Files.exists(file) && Files.isExecutable(file)) {
-                return file.toString();
+        for (String dir : pathEnv.split(File.pathSeparator)) {
+            Path path = Paths.get(dir, command);
+
+            if (Files.exists(path)
+                    && Files.isRegularFile(path)
+                    && Files.isExecutable(path)) {
+                return path.toString();
             }
         }
+
         return null;
     }
 
     public static void main(String[] args) throws Exception {
         Scanner scanner = new Scanner(System.in);
 
+        Path currentDirectory
+                = Paths.get(System.getProperty("user.dir"))
+                        .toAbsolutePath()
+                        .normalize();
+
         while (true) {
             System.out.print("$ ");
 
-            String input = scanner.nextLine().trim();
+            String input = scanner.nextLine();
 
-            if (input.isEmpty()) {
+            if (input.trim().isEmpty()) {
                 continue;
             }
 
-            String[] tokens = input.split("\\s+");
+            String[] tokens = input.trim().split("\\s+");
             String command = tokens[0];
 
             if (command.equals("exit")) {
@@ -55,7 +65,24 @@ public class Main {
             }
 
             if (command.equals("pwd")) {
-                System.out.println(System.getProperty("user.dir"));
+                System.out.println(currentDirectory);
+                continue;
+            }
+
+            if (command.equals("cd")) {
+                if (tokens.length < 2) {
+                    continue;
+                }
+
+                Path target = Paths.get(tokens[1]);
+
+                if (Files.exists(target) && Files.isDirectory(target)) {
+                    currentDirectory
+                            = target.toAbsolutePath().normalize();
+                } else {
+                    System.out.println(
+                            "cd: " + tokens[1] + ": No such file or directory");
+                }
                 continue;
             }
 
@@ -69,7 +96,8 @@ public class Main {
                 if (cmd.equals("echo")
                         || cmd.equals("exit")
                         || cmd.equals("pwd")
-                        || cmd.equals("type")) {
+                        || cmd.equals("type")
+                        || cmd.equals("cd")) {
 
                     System.out.println(cmd + " is a shell builtin");
                 } else {
@@ -92,11 +120,13 @@ public class Main {
             }
 
             Process process = new ProcessBuilder(tokens)
+                    .directory(currentDirectory.toFile())
                     .redirectErrorStream(true)
                     .start();
 
-            BufferedReader reader = new BufferedReader(
-                    new InputStreamReader(process.getInputStream()));
+            BufferedReader reader
+                    = new BufferedReader(
+                            new InputStreamReader(process.getInputStream()));
 
             String line;
             while ((line = reader.readLine()) != null) {
