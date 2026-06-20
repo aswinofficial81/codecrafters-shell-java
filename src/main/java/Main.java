@@ -82,10 +82,9 @@ public class Main {
             }
 
             List<String> processCommand = new ArrayList<>();
-            processCommand.add(executable);
 
-            for (int i = 1; i < tokens.length; i++) {
-                processCommand.add(tokens[i]);
+            for (String token : tokens) {
+                processCommand.add(token);
             }
 
             Process process = new ProcessBuilder(processCommand)
