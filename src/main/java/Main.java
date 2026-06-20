@@ -113,12 +113,25 @@ public class Main {
 
             List<String> parsed = parseCommand(input);
             boolean redirectStdout = false;
-            String outputFile = null;
+            boolean redirectStderr = false;
+
+            String stdoutFile = null;
+            String stderrFile = null;
 
             for (int i = 0; i < parsed.size(); i++) {
-                if (parsed.get(i).equals(">") || parsed.get(i).equals("1>")) {
+                String token = parsed.get(i);
+
+                if (token.equals(">") || token.equals("1>")) {
                     redirectStdout = true;
-                    outputFile = parsed.get(i + 1);
+                    stdoutFile = parsed.get(i + 1);
+
+                    parsed = new ArrayList<>(parsed.subList(0, i));
+                    break;
+                }
+
+                if (token.equals("2>")) {
+                    redirectStderr = true;
+                    stderrFile = parsed.get(i + 1);
 
                     parsed = new ArrayList<>(parsed.subList(0, i));
                     break;
@@ -148,11 +161,18 @@ public class Main {
 
                 if (redirectStdout) {
                     Files.writeString(
-                            currentDirectory.resolve(outputFile),
+                            currentDirectory.resolve(stdoutFile),
                             output + System.lineSeparator()
                     );
                 } else {
                     System.out.println(output);
+                }
+
+                if (redirectStderr) {
+                    Files.writeString(
+                            currentDirectory.resolve(stderrFile),
+                            ""
+                    );
                 }
 
                 continue;
@@ -224,7 +244,11 @@ public class Main {
             pb.directory(currentDirectory.toFile());
 
             if (redirectStdout) {
-                pb.redirectOutput(currentDirectory.resolve(outputFile).toFile());
+                pb.redirectOutput(currentDirectory.resolve(stdoutFile).toFile());
+            }
+
+            if (redirectStderr) {
+                pb.redirectError(currentDirectory.resolve(stderrFile).toFile());
             }
 
             Process process = pb.start();
