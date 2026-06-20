@@ -117,12 +117,22 @@ public class Main {
 
             String stdoutFile = null;
             String stderrFile = null;
+            boolean appendStdout = false;
 
             for (int i = 0; i < parsed.size(); i++) {
                 String token = parsed.get(i);
 
                 if (token.equals(">") || token.equals("1>")) {
                     redirectStdout = true;
+                    stdoutFile = parsed.get(i + 1);
+
+                    parsed = new ArrayList<>(parsed.subList(0, i));
+                    break;
+                }
+
+                if (token.equals(">>") || token.equals("1>>")) {
+                    redirectStdout = true;
+                    appendStdout = true;
                     stdoutFile = parsed.get(i + 1);
 
                     parsed = new ArrayList<>(parsed.subList(0, i));
@@ -158,14 +168,18 @@ public class Main {
                     }
                     output.append(tokens[i]);
                 }
-
-                if (redirectStdout) {
+                if (appendStdout) {
+                    Files.writeString(
+                            currentDirectory.resolve(stdoutFile),
+                            output + System.lineSeparator(),
+                            java.nio.file.StandardOpenOption.CREATE,
+                            java.nio.file.StandardOpenOption.APPEND
+                    );
+                } else {
                     Files.writeString(
                             currentDirectory.resolve(stdoutFile),
                             output + System.lineSeparator()
                     );
-                } else {
-                    System.out.println(output);
                 }
 
                 if (redirectStderr) {
@@ -243,8 +257,12 @@ public class Main {
             ProcessBuilder pb = new ProcessBuilder(parsed);
             pb.directory(currentDirectory.toFile());
 
-            if (redirectStdout) {
-                pb.redirectOutput(currentDirectory.resolve(stdoutFile).toFile());
+            File outFile = currentDirectory.resolve(stdoutFile).toFile();
+
+            if (appendStdout) {
+                pb.redirectOutput(ProcessBuilder.Redirect.appendTo(outFile));
+            } else {
+                pb.redirectOutput(outFile);
             }
 
             if (redirectStderr) {
