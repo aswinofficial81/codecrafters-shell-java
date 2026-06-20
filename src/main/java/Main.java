@@ -67,12 +67,11 @@ public class Main {
                 System.out.println(command + ": command not found");
                 continue;
             }
-
             List<String> processArgs = new ArrayList<>();
             processArgs.add(executable);
 
-            for (String token : tokens) {
-                processArgs.add(token);
+            for (int i = 1; i < tokens.length; i++) {
+                processArgs.add(tokens[i]);
             }
 
             Process process = new ProcessBuilder(processArgs)
