@@ -74,11 +74,14 @@ public class Main {
                 }
 
                 Path target;
+                String pathArg = tokens[1];
 
-                if (Paths.get(tokens[1]).isAbsolute()) {
-                    target = Paths.get(tokens[1]);
+                if (pathArg.equals("~")) {
+                    target = Paths.get(System.getenv("HOME"));
+                } else if (Paths.get(pathArg).isAbsolute()) {
+                    target = Paths.get(pathArg);
                 } else {
-                    target = currentDirectory.resolve(tokens[1]);
+                    target = currentDirectory.resolve(pathArg);
                 }
 
                 target = target.normalize();
@@ -86,7 +89,7 @@ public class Main {
                 if (Files.exists(target) && Files.isDirectory(target)) {
                     currentDirectory = target;
                 } else {
-                    System.out.println("cd: " + tokens[1] + ": No such file or directory");
+                    System.out.println("cd: " + pathArg + ": No such file or directory");
                 }
 
                 continue;
