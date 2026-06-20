@@ -7,7 +7,6 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Scanner;
 
 public class Main {
 
@@ -94,8 +93,57 @@ public class Main {
         return tokens;
     }
 
+    private static String readLineWithCompletion() throws Exception {
+        StringBuilder input = new StringBuilder();
+
+        while (true) {
+            int ch = System.in.read();
+
+            if (ch == '\n' || ch == '\r') {
+                System.out.println();
+                break;
+            }
+
+            if (ch == '\t') {
+                String current = input.toString();
+
+                String[] builtins = {
+                    "echo", "exit", "type",
+                    "pwd", "cd", "jobs"
+                };
+
+                List<String> matches = new ArrayList<>();
+
+                for (String builtin : builtins) {
+                    if (builtin.startsWith(current)) {
+                        matches.add(builtin);
+                    }
+                }
+
+                if (matches.size() == 1) {
+                    String completion = matches.get(0);
+
+                    String remaining
+                            = completion.substring(current.length());
+
+                    System.out.print(remaining + " ");
+                    input.append(remaining).append(" ");
+                }
+
+                System.out.flush();
+                continue;
+            }
+
+            System.out.print((char) ch);
+            System.out.flush();
+
+            input.append((char) ch);
+        }
+
+        return input.toString();
+    }
+
     public static void main(String[] args) throws Exception {
-        Scanner scanner = new Scanner(System.in);
 
         Path currentDirectory
                 = Paths.get(System.getProperty("user.dir"))
@@ -105,8 +153,7 @@ public class Main {
         while (true) {
             System.out.print("$ ");
 
-            String input = scanner.nextLine();
-
+            String input = readLineWithCompletion();
             if (input.trim().isEmpty()) {
                 continue;
             }
