@@ -38,6 +38,26 @@ public class Main {
                 continue;
             }
 
+            if (command.equals("type")) {
+                if (tokens.length < 2) {
+                    continue;
+                }
+
+                String cmd = tokens[1];
+
+                if (cmd.equals("echo")
+                        || cmd.equals("exit")
+                        || cmd.equals("type")
+                        || cmd.equals("pwd")) {
+
+                    System.out.println(cmd + " is a shell builtin");
+                } else {
+                    System.out.println(cmd + ": not found");
+                }
+
+                continue;
+            }
+
             System.out.println(command + ": command not found");
         }
     }
