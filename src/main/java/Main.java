@@ -5,6 +5,8 @@ import java.io.InputStreamReader;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Scanner;
 
 public class Main {
@@ -29,6 +31,37 @@ public class Main {
         return null;
     }
 
+    private static List<String> parseCommand(String input) {
+        List<String> tokens = new ArrayList<>();
+        StringBuilder current = new StringBuilder();
+
+        boolean inSingleQuotes = false;
+
+        for (int i = 0; i < input.length(); i++) {
+            char c = input.charAt(i);
+
+            if (c == '\'') {
+                inSingleQuotes = !inSingleQuotes;
+                continue;
+            }
+
+            if (Character.isWhitespace(c) && !inSingleQuotes) {
+                if (current.length() > 0) {
+                    tokens.add(current.toString());
+                    current.setLength(0);
+                }
+            } else {
+                current.append(c);
+            }
+        }
+
+        if (current.length() > 0) {
+            tokens.add(current.toString());
+        }
+
+        return tokens;
+    }
+
     public static void main(String[] args) throws Exception {
         Scanner scanner = new Scanner(System.in);
 
@@ -46,8 +79,14 @@ public class Main {
                 continue;
             }
 
-            String[] tokens = input.trim().split("\\s+");
-            String command = tokens[0];
+            List<String> parsed = parseCommand(input);
+
+            if (parsed.isEmpty()) {
+                continue;
+            }
+
+            String command = parsed.get(0);
+            String[] tokens = parsed.toArray(new String[0]);
 
             if (command.equals("exit")) {
                 break;
