@@ -8,8 +8,9 @@ import java.util.Scanner;
 
 public class Main {
 
-    static String findExecutable(String command) {
+    private static String findExecutable(String command) {
         String pathEnv = System.getenv("PATH");
+
         if (pathEnv == null) {
             return null;
         }
@@ -18,6 +19,7 @@ public class Main {
 
         for (String dir : paths) {
             File file = new File(dir, command);
+
             if (file.exists() && file.canExecute()) {
                 return file.getAbsolutePath();
             }
@@ -27,25 +29,28 @@ public class Main {
     }
 
     public static void main(String[] args) throws Exception {
-        Scanner sc = new Scanner(System.in);
+        Scanner scanner = new Scanner(System.in);
 
         while (true) {
             System.out.print("$ ");
 
-            String input = sc.nextLine().trim();
+            String input = scanner.nextLine();
 
-            if (input.isEmpty()) {
+            if (input.trim().isEmpty()) {
                 continue;
             }
 
-            String[] parts = input.split("\\s+");
+            String[] parts = input.trim().split("\\s+");
             String command = parts[0];
 
             if (command.equals("exit")) {
                 if (parts.length > 1 && parts[1].equals("0")) {
                     break;
                 }
-            } else if (command.equals("echo")) {
+                continue;
+            }
+
+            if (command.equals("echo")) {
                 for (int i = 1; i < parts.length; i++) {
                     if (i > 1) {
                         System.out.print(" ");
@@ -53,58 +58,60 @@ public class Main {
                     System.out.print(parts[i]);
                 }
                 System.out.println();
-            } // type
-            else if (command.equals("type")) {
+                continue;
+            }
+
+            if (command.equals("type")) {
                 if (parts.length < 2) {
                     continue;
                 }
 
-                String cmd = parts[1];
+                String target = parts[1];
 
-                if (cmd.equals("echo")
-                        || cmd.equals("exit")
-                        || cmd.equals("type")) {
-
-                    System.out.println(cmd + " is a shell builtin");
+                if (target.equals("echo")
+                        || target.equals("exit")
+                        || target.equals("type")) {
+                    System.out.println(target + " is a shell builtin");
                 } else {
-                    String executable = findExecutable(cmd);
+                    String executable = findExecutable(target);
 
                     if (executable != null) {
-                        System.out.println(cmd + " is " + executable);
+                        System.out.println(target + " is " + executable);
                     } else {
-                        System.out.println(cmd + ": not found");
+                        System.out.println(target + ": not found");
                     }
                 }
-            } else {
-                String executable = findExecutable(command);
-
-                if (executable == null) {
-                    System.out.println(command + ": command not found");
-                    continue;
-                }
-
-                List<String> cmd = new ArrayList<>();
-                cmd.add(executable);
-
-                for (int i = 1; i < parts.length; i++) {
-                    cmd.add(parts[i]);
-                }
-
-                Process process = new ProcessBuilder(cmd)
-                        .redirectErrorStream(true)
-                        .start();
-
-                BufferedReader reader
-                        = new BufferedReader(
-                                new InputStreamReader(process.getInputStream()));
-
-                String line;
-                while ((line = reader.readLine()) != null) {
-                    System.out.println(line);
-                }
-
-                process.waitFor();
+                continue;
             }
+
+            String executable = findExecutable(command);
+
+            if (executable == null) {
+                System.out.println(command + ": command not found");
+                continue;
+            }
+
+            List<String> cmd = new ArrayList<>();
+            cmd.add(executable);
+
+            for (int i = 1; i < parts.length; i++) {
+                cmd.add(parts[i]);
+            }
+
+            Process process = new ProcessBuilder(cmd)
+                    .redirectErrorStream(true)
+                    .start();
+
+            BufferedReader reader = new BufferedReader(
+                    new InputStreamReader(process.getInputStream()));
+
+            String line;
+
+            while ((line = reader.readLine()) != null) {
+                System.out.println(line);
+            }
+
+            process.waitFor();
         }
     }
 }
