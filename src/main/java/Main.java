@@ -27,10 +27,7 @@ public class Main {
             String command = tokens[0];
 
             if (command.equals("exit")) {
-                if (tokens.length > 1 && tokens[1].equals("0")) {
-                    break;
-                }
-                continue;
+                break;
             }
 
             if (command.equals("echo")) {
