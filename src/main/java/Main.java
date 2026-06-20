@@ -168,18 +168,23 @@ public class Main {
                     }
                     output.append(tokens[i]);
                 }
-                if (appendStdout) {
-                    Files.writeString(
-                            currentDirectory.resolve(stdoutFile),
-                            output + System.lineSeparator(),
-                            java.nio.file.StandardOpenOption.CREATE,
-                            java.nio.file.StandardOpenOption.APPEND
-                    );
+
+                if (redirectStdout) {
+                    if (appendStdout) {
+                        Files.writeString(
+                                currentDirectory.resolve(stdoutFile),
+                                output + System.lineSeparator(),
+                                java.nio.file.StandardOpenOption.CREATE,
+                                java.nio.file.StandardOpenOption.APPEND
+                        );
+                    } else {
+                        Files.writeString(
+                                currentDirectory.resolve(stdoutFile),
+                                output + System.lineSeparator()
+                        );
+                    }
                 } else {
-                    Files.writeString(
-                            currentDirectory.resolve(stdoutFile),
-                            output + System.lineSeparator()
-                    );
+                    System.out.println(output);
                 }
 
                 if (redirectStderr) {
@@ -256,13 +261,14 @@ public class Main {
             }
             ProcessBuilder pb = new ProcessBuilder(parsed);
             pb.directory(currentDirectory.toFile());
+            if (redirectStdout) {
+                File outFile = currentDirectory.resolve(stdoutFile).toFile();
 
-            File outFile = currentDirectory.resolve(stdoutFile).toFile();
-
-            if (appendStdout) {
-                pb.redirectOutput(ProcessBuilder.Redirect.appendTo(outFile));
-            } else {
-                pb.redirectOutput(outFile);
+                if (appendStdout) {
+                    pb.redirectOutput(ProcessBuilder.Redirect.appendTo(outFile));
+                } else {
+                    pb.redirectOutput(outFile);
+                }
             }
 
             if (redirectStderr) {
@@ -287,8 +293,10 @@ public class Main {
                 }
             }
 
-            while ((line = stderr.readLine()) != null) {
-                System.out.println(line);
+            if (!redirectStderr) {
+                while ((line = stderr.readLine()) != null) {
+                    System.out.println(line);
+                }
             }
 
             process.waitFor();
