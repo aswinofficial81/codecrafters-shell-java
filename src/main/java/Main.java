@@ -16,17 +16,21 @@ public class Main {
 
         while (true) {
             System.out.print("$ ");
-            String input = scanner.nextLine().trim();
 
-            if (input.isEmpty()) {
+            String input = scanner.nextLine();
+
+            if (input.trim().isEmpty()) {
                 continue;
             }
 
-            String[] tokens = input.split("\\s+");
+            String[] tokens = input.trim().split("\\s+");
             String command = tokens[0];
 
-            if (command.equals("exit") && tokens.length > 1 && tokens[1].equals("0")) {
-                break;
+            if (command.equals("exit")) {
+                if (tokens.length > 1 && tokens[1].equals("0")) {
+                    break;
+                }
+                continue;
             }
 
             if (command.equals("echo")) {
@@ -46,12 +50,21 @@ public class Main {
             }
 
             if (command.equals("type")) {
+                if (tokens.length < 2) {
+                    continue;
+                }
+
                 String cmd = tokens[1];
 
-                if (cmd.equals("echo") || cmd.equals("exit") || cmd.equals("type") || cmd.equals("pwd")) {
+                if (cmd.equals("echo")
+                        || cmd.equals("exit")
+                        || cmd.equals("type")
+                        || cmd.equals("pwd")) {
+
                     System.out.println(cmd + " is a shell builtin");
                 } else {
                     String executable = findExecutable(cmd);
+
                     if (executable != null) {
                         System.out.println(cmd + " is " + executable);
                     } else {
@@ -67,23 +80,25 @@ public class Main {
                 System.out.println(command + ": command not found");
                 continue;
             }
-            List<String> processArgs = new ArrayList<>();
-            processArgs.add(executable);
+
+            List<String> processCommand = new ArrayList<>();
+            processCommand.add(executable);
 
             for (int i = 1; i < tokens.length; i++) {
-                processArgs.add(tokens[i]);
+                processCommand.add(tokens[i]);
             }
 
-            Process process = new ProcessBuilder(processArgs)
+            Process process = new ProcessBuilder(processCommand)
                     .redirectErrorStream(true)
                     .start();
 
-            try (BufferedReader reader = new BufferedReader(
-                    new InputStreamReader(process.getInputStream()))) {
-                String line;
-                while ((line = reader.readLine()) != null) {
-                    System.out.println(line);
-                }
+            BufferedReader reader
+                    = new BufferedReader(
+                            new InputStreamReader(process.getInputStream()));
+
+            String line;
+            while ((line = reader.readLine()) != null) {
+                System.out.println(line);
             }
 
             process.waitFor();
@@ -100,7 +115,9 @@ public class Main {
         for (String dir : pathEnv.split(File.pathSeparator)) {
             Path path = Paths.get(dir, command);
 
-            if (Files.exists(path) && Files.isRegularFile(path) && Files.isExecutable(path)) {
+            if (Files.exists(path)
+                    && Files.isRegularFile(path)
+                    && Files.isExecutable(path)) {
                 return path.toString();
             }
         }
