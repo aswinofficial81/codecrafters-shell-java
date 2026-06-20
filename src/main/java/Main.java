@@ -114,6 +114,7 @@ public class Main {
             List<String> parsed = parseCommand(input);
             boolean redirectStdout = false;
             boolean redirectStderr = false;
+            boolean appendStderr = false;
 
             String stdoutFile = null;
             String stderrFile = null;
@@ -141,6 +142,15 @@ public class Main {
 
                 if (token.equals("2>")) {
                     redirectStderr = true;
+                    stderrFile = parsed.get(i + 1);
+
+                    parsed = new ArrayList<>(parsed.subList(0, i));
+                    break;
+                }
+
+                if (token.equals("2>>")) {
+                    redirectStderr = true;
+                    appendStderr = true;
                     stderrFile = parsed.get(i + 1);
 
                     parsed = new ArrayList<>(parsed.subList(0, i));
@@ -188,10 +198,19 @@ public class Main {
                 }
 
                 if (redirectStderr) {
-                    Files.writeString(
-                            currentDirectory.resolve(stderrFile),
-                            ""
-                    );
+                    if (appendStderr) {
+                        Files.writeString(
+                                currentDirectory.resolve(stderrFile),
+                                "",
+                                java.nio.file.StandardOpenOption.CREATE,
+                                java.nio.file.StandardOpenOption.APPEND
+                        );
+                    } else {
+                        Files.writeString(
+                                currentDirectory.resolve(stderrFile),
+                                ""
+                        );
+                    }
                 }
 
                 continue;
@@ -272,7 +291,13 @@ public class Main {
             }
 
             if (redirectStderr) {
-                pb.redirectError(currentDirectory.resolve(stderrFile).toFile());
+                File errFile = currentDirectory.resolve(stderrFile).toFile();
+
+                if (appendStderr) {
+                    pb.redirectError(ProcessBuilder.Redirect.appendTo(errFile));
+                } else {
+                    pb.redirectError(errFile);
+                }
             }
 
             Process process = pb.start();
