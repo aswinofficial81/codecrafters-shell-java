@@ -112,6 +112,18 @@ public class Main {
             }
 
             List<String> parsed = parseCommand(input);
+            boolean redirectStdout = false;
+            String outputFile = null;
+
+            for (int i = 0; i < parsed.size(); i++) {
+                if (parsed.get(i).equals(">") || parsed.get(i).equals("1>")) {
+                    redirectStdout = true;
+                    outputFile = parsed.get(i + 1);
+
+                    parsed = new ArrayList<>(parsed.subList(0, i));
+                    break;
+                }
+            }
 
             if (parsed.isEmpty()) {
                 continue;
@@ -125,16 +137,26 @@ public class Main {
             }
 
             if (command.equals("echo")) {
+                StringBuilder output = new StringBuilder();
+
                 for (int i = 1; i < tokens.length; i++) {
                     if (i > 1) {
-                        System.out.print(" ");
+                        output.append(" ");
                     }
-                    System.out.print(tokens[i]);
+                    output.append(tokens[i]);
                 }
-                System.out.println();
+
+                if (redirectStdout) {
+                    Files.writeString(
+                            currentDirectory.resolve(outputFile),
+                            output + System.lineSeparator()
+                    );
+                } else {
+                    System.out.println(output);
+                }
+
                 continue;
             }
-
             if (command.equals("pwd")) {
                 System.out.println(currentDirectory);
                 continue;
@@ -198,18 +220,32 @@ public class Main {
                 System.out.println(command + ": command not found");
                 continue;
             }
+            ProcessBuilder pb = new ProcessBuilder(parsed);
+            pb.directory(currentDirectory.toFile());
 
-            Process process = new ProcessBuilder(tokens)
-                    .directory(currentDirectory.toFile())
-                    .redirectErrorStream(true)
-                    .start();
+            if (redirectStdout) {
+                pb.redirectOutput(currentDirectory.resolve(outputFile).toFile());
+            }
 
-            BufferedReader reader
+            Process process = pb.start();
+
+            BufferedReader stdout
                     = new BufferedReader(
                             new InputStreamReader(process.getInputStream()));
 
+            BufferedReader stderr
+                    = new BufferedReader(
+                            new InputStreamReader(process.getErrorStream()));
+
             String line;
-            while ((line = reader.readLine()) != null) {
+
+            if (!redirectStdout) {
+                while ((line = stdout.readLine()) != null) {
+                    System.out.println(line);
+                }
+            }
+
+            while ((line = stderr.readLine()) != null) {
                 System.out.println(line);
             }
 
