@@ -242,6 +242,55 @@ public class Main {
             }
 
             List<String> argsList = parseArgs(input);
+            int pipeIndex = argsList.indexOf("|");
+
+            if (pipeIndex != -1) {
+
+                List<String> leftCmd = new ArrayList<>(argsList.subList(0, pipeIndex));
+                List<String> rightCmd = new ArrayList<>(argsList.subList(pipeIndex + 1, argsList.size()));
+
+                try {
+                    ProcessBuilder pb1 = new ProcessBuilder(leftCmd);
+                    pb1.directory(new File(currentDir));
+                    pb1.redirectError(ProcessBuilder.Redirect.INHERIT);
+
+                    ProcessBuilder pb2 = new ProcessBuilder(rightCmd);
+                    pb2.directory(new File(currentDir));
+                    pb2.redirectError(ProcessBuilder.Redirect.INHERIT);
+
+                    Process p1 = pb1.start();
+                    Process p2 = pb2.start();
+
+                    Thread pipeThread = new Thread(() -> {
+                        try (
+                                var in = p1.getInputStream(); var out = p2.getOutputStream()) {
+                            in.transferTo(out);
+                            out.close();
+                        } catch (Exception e) {
+                        }
+                    });
+
+                    pipeThread.start();
+
+                    try (BufferedReader reader
+                            = new BufferedReader(
+                                    new InputStreamReader(p2.getInputStream()))) {
+
+                        String line;
+                        while ((line = reader.readLine()) != null) {
+                            System.out.println(line);
+                        }
+                    }
+
+                    p1.waitFor();
+                    p2.waitFor();
+                    pipeThread.join();
+
+                } catch (Exception e) {
+                }
+
+                continue;
+            }
             if (argsList.isEmpty()) {
                 continue;
             }
