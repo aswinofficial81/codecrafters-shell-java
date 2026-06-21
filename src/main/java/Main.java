@@ -64,6 +64,36 @@ public class Main {
     static List<Job> jobs = new ArrayList<>();
     static int nextJobId = 1;
 
+    private static void reapJobs(List<Job> jobs) {
+        List<Job> completed = new ArrayList<>();
+
+        for (int i = 0; i < jobs.size(); i++) {
+            Job job = jobs.get(i);
+
+            if (!job.process.isAlive()) {
+
+                char marker = ' ';
+                if (i == jobs.size() - 1) {
+                    marker = '+';
+                } else if (i == jobs.size() - 2) {
+                    marker = '-';
+                }
+
+                System.out.printf(
+                        "[%d]%c  %-24s %s%n",
+                        job.id,
+                        marker,
+                        "Done",
+                        job.command
+                );
+
+                completed.add(job);
+            }
+        }
+
+        jobs.removeAll(completed);
+    }
+
     public static void main(String[] args) throws Exception {
         Scanner scn = new Scanner(System.in);
         HashSet<String> inBuilt = new HashSet<>();
@@ -77,6 +107,7 @@ public class Main {
         String currentDir = Paths.get("").toAbsolutePath().toString();
 
         while (true) {
+            reapJobs(jobs);
             System.out.print("$ ");
             String input = scn.nextLine().trim();
             if (input.isEmpty()) {
@@ -286,8 +317,6 @@ public class Main {
                 }
             } else if (cmd.equals("jobs")) {
 
-                List<Job> toRemove = new ArrayList<>();
-
                 for (int i = 0; i < jobs.size(); i++) {
 
                     Job job = jobs.get(i);
@@ -318,12 +347,17 @@ public class Main {
                                 "Done",
                                 job.command
                         );
-
-                        toRemove.add(job);
                     }
                 }
 
-                jobs.removeAll(toRemove);
+                List<Job> completed = new ArrayList<>();
+                for (Job job : jobs) {
+                    if (!job.process.isAlive()) {
+                        completed.add(job);
+                    }
+                }
+                jobs.removeAll(completed);
+
                 continue;
             } else {
                 String pathEnv = System.getenv("PATH");
