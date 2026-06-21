@@ -350,15 +350,22 @@ public class Main {
                     }
                 }
 
-                List<Job> completed = new ArrayList<>();
+                List<Job> doneJobs = new ArrayList<>();
+
                 for (Job job : jobs) {
                     if (!job.process.isAlive()) {
-                        completed.add(job);
+                        doneJobs.add(job);
                     }
                 }
-                jobs.removeAll(completed);
-
-                continue;
+                for (Job job : doneJobs) {
+                    System.out.printf(
+                            "[%d]+  %-24s %s%n",
+                            job.id,
+                            "Done",
+                            job.command
+                    );
+                }
+                jobs.removeAll(doneJobs);
             } else {
                 String pathEnv = System.getenv("PATH");
                 boolean found = false;
