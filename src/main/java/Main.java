@@ -434,10 +434,22 @@ public class Main {
                     } else if (i == jobs.size() - 2) {
                         marker = '-';
                     }
-                    if (job.process.isAlive()) {
-                        System.out.printf("[%d]%c  %-24s %s &%n", job.id, marker, "Running", job.command);
+                    boolean alive = job.process.isAlive();
+
+                    if (!alive) {
+                        try {
+                            job.process.exitValue();
+                        } catch (IllegalThreadStateException e) {
+                            alive = true;
+                        }
+                    }
+
+                    if (alive) {
+                        System.out.printf("[%d]%c  %-24s %s &%n",
+                                job.id, marker, "Running", job.command);
                     } else {
-                        System.out.printf("[%d]%c  %-24s %s%n", job.id, marker, "Done", job.command);
+                        System.out.printf("[%d]%c  %-24s %s%n",
+                                job.id, marker, "Done", job.command);
                         doneJobs.add(job);
                     }
                 }
