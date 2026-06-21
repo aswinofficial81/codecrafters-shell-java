@@ -268,7 +268,15 @@ public class Main {
                     Thread pipeThread = new Thread(() -> {
                         try (
                                 var in = p1.getInputStream(); var out = p2.getOutputStream()) {
-                            in.transferTo(out);
+                            byte[] buffer = new byte[8192];
+                            int n;
+
+                            while ((n = in.read(buffer)) != -1) {
+                                out.write(buffer, 0, n);
+                                out.flush();
+                            }
+
+                            out.close();
                         } catch (Exception e) {
                         }
                     });
@@ -291,11 +299,12 @@ public class Main {
                     p2.waitFor();
 
                     try {
-                        p1.destroy();
+                        p1.destroyForcibly();
                     } catch (Exception ignored) {
                     }
+
+                    pipeThread.join();
                     outputThread.join();
-                    System.out.flush();
 
                 } catch (Exception e) {
                 }
