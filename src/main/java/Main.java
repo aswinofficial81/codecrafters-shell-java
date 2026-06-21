@@ -246,10 +246,14 @@ public class Main {
 
             if (pipeIndex != -1) {
 
-                List<String> leftCmd = new ArrayList<>(argsList.subList(0, pipeIndex));
-                List<String> rightCmd = new ArrayList<>(argsList.subList(pipeIndex + 1, argsList.size()));
+                List<String> leftCmd
+                        = new ArrayList<>(argsList.subList(0, pipeIndex));
+
+                List<String> rightCmd
+                        = new ArrayList<>(argsList.subList(pipeIndex + 1, argsList.size()));
 
                 try {
+
                     ProcessBuilder pb1 = new ProcessBuilder(leftCmd);
                     pb1.directory(new File(currentDir));
                     pb1.redirectError(ProcessBuilder.Redirect.INHERIT);
@@ -265,26 +269,31 @@ public class Main {
                         try (
                                 var in = p1.getInputStream(); var out = p2.getOutputStream()) {
                             in.transferTo(out);
-                            out.close();
                         } catch (Exception e) {
                         }
                     });
 
+                    pipeThread.setDaemon(true);
                     pipeThread.start();
 
-                    try (BufferedReader reader
-                            = new BufferedReader(
-                                    new InputStreamReader(p2.getInputStream()))) {
-
-                        String line;
-                        while ((line = reader.readLine()) != null) {
-                            System.out.println(line);
+                    Thread outputThread = new Thread(() -> {
+                        try (
+                                var in = p2.getInputStream()) {
+                            in.transferTo(System.out);
+                            System.out.flush();
+                        } catch (Exception e) {
                         }
-                    }
+                    });
 
-                    p1.waitFor();
+                    outputThread.setDaemon(true);
+                    outputThread.start();
+
                     p2.waitFor();
-                    pipeThread.join();
+
+                    try {
+                        p1.destroy();
+                    } catch (Exception ignored) {
+                    }
 
                 } catch (Exception e) {
                 }
