@@ -122,15 +122,14 @@ public class Main {
 
                 if (matches.size() == 1) {
                     String completion = matches.get(0);
-
                     String remaining = completion.substring(current.length());
 
                     input.append(remaining);
                     input.append(' ');
 
-                    // Reprint the full line from the start so the tester sees
-                    // "$ echo " rather than just the suffix "o "
-                    System.out.print("\r$ " + input.toString());
+                    // PTY already echoed what the user typed.
+                    // We only need to output the remaining suffix + space.
+                    System.out.print(remaining + " ");
                     System.out.flush();
                 }
 
@@ -138,13 +137,12 @@ public class Main {
             }
 
             if (ch == '\n') {
-                System.out.println();
+                // PTY echoes the newline itself; just return the input
                 return input.toString();
             }
 
+            // Do NOT echo regular characters — the PTY does it automatically
             input.append((char) ch);
-            System.out.print((char) ch);
-            System.out.flush();
         }
     }
 
