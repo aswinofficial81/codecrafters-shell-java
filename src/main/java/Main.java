@@ -105,7 +105,16 @@ public class Main {
             }
 
             if (ch == '\t') {
-                String current = input.toString();
+                String line = input.toString();
+
+                int lastSpace = line.lastIndexOf(' ');
+                String prefix;
+
+                if (lastSpace == -1) {
+                    prefix = line;
+                } else {
+                    prefix = line.substring(lastSpace + 1);
+                }
 
                 String[] builtins = {
                     "echo", "exit", "type",
@@ -115,22 +124,21 @@ public class Main {
                 List<String> matches = new ArrayList<>();
 
                 for (String builtin : builtins) {
-                    if (builtin.startsWith(current)) {
+                    if (builtin.startsWith(prefix)) {
                         matches.add(builtin);
                     }
                 }
 
                 if (matches.size() == 1) {
                     String completion = matches.get(0);
-
-                    String remaining
-                            = completion.substring(current.length());
+                    String remaining = completion.substring(prefix.length());
 
                     System.out.print(remaining + " ");
+                    System.out.flush();
+
                     input.append(remaining).append(" ");
                 }
 
-                System.out.flush();
                 continue;
             }
 
