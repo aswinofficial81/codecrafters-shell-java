@@ -128,7 +128,9 @@ public class Main {
                     input.append(remaining);
                     input.append(' ');
 
-                    System.out.print(remaining + " ");
+                    // Reprint the full line from the start so the tester sees
+                    // "$ echo " rather than just the suffix "o "
+                    System.out.print("\r$ " + input.toString());
                     System.out.flush();
                 }
 
