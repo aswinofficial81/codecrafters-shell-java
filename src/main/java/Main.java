@@ -99,56 +99,51 @@ public class Main {
         while (true) {
             int ch = System.in.read();
 
-            if (ch == '\n' || ch == '\r') {
-                System.out.println();
-                break;
+            if (ch == -1) {
+                return input.toString();
             }
 
             if (ch == '\t') {
-                String line = input.toString();
-
-                int lastSpace = line.lastIndexOf(' ');
-                String prefix;
-
-                if (lastSpace == -1) {
-                    prefix = line;
-                } else {
-                    prefix = line.substring(lastSpace + 1);
-                }
-
                 String[] builtins = {
                     "echo", "exit", "type",
                     "pwd", "cd", "jobs"
                 };
 
+                String current = input.toString();
+
                 List<String> matches = new ArrayList<>();
 
                 for (String builtin : builtins) {
-                    if (builtin.startsWith(prefix)) {
+                    if (builtin.startsWith(current)) {
                         matches.add(builtin);
                     }
                 }
 
                 if (matches.size() == 1) {
                     String completion = matches.get(0);
-                    String remaining = completion.substring(prefix.length());
+
+                    String remaining
+                            = completion.substring(current.length());
+
+                    input.append(remaining);
+                    input.append(' ');
 
                     System.out.print(remaining + " ");
                     System.out.flush();
-
-                    input.append(remaining).append(" ");
                 }
 
                 continue;
             }
 
-            System.out.print((char) ch);
-            System.out.flush();
+            if (ch == '\n') {
+                System.out.println();
+                return input.toString();
+            }
 
             input.append((char) ch);
+            System.out.print((char) ch);
+            System.out.flush();
         }
-
-        return input.toString();
     }
 
     public static void main(String[] args) throws Exception {
