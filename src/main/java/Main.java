@@ -385,7 +385,7 @@ public class Main {
                                     new Job(
                                             jobId,
                                             process,
-                                            String.join(" ", commandArgs) + " &"
+                                            String.join(" ", commandArgs)
                                     )
                             );
 
