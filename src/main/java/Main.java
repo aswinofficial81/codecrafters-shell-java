@@ -111,7 +111,6 @@ public class Main {
                 };
 
                 String current = input.toString();
-
                 List<String> matches = new ArrayList<>();
 
                 for (String builtin : builtins) {
@@ -127,21 +126,21 @@ public class Main {
                     input.append(remaining);
                     input.append(' ');
 
-                    // PTY already echoed what the user typed.
-                    // We only need to output the remaining suffix + space.
+                    // Print the exact completed suffix + space and flush immediately
                     System.out.print(remaining + " ");
                     System.out.flush();
+                } else {
+                    // If no match or multiple matches, trigger a terminal bell ring
+                    System.out.print("\u0007");
+                    System.out.flush();
                 }
-
                 continue;
             }
 
-            if (ch == '\n') {
-                // PTY echoes the newline itself; just return the input
+            if (ch == '\n' || ch == '\r') {
                 return input.toString();
             }
 
-            // Do NOT echo regular characters — the PTY does it automatically
             input.append((char) ch);
         }
     }
