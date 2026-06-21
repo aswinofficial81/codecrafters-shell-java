@@ -55,6 +55,7 @@ public class Main {
                 }
                 continue;
             }
+
             if (!inSingleQuotes && !inDoubleQuotes && c == '\\') {
                 if (i + 1 < input.length()) {
                     current.append(input.charAt(i + 1));
@@ -122,8 +123,7 @@ public class Main {
                 if (matches.size() == 1) {
                     String completion = matches.get(0);
 
-                    String remaining
-                            = completion.substring(current.length());
+                    String remaining = completion.substring(current.length());
 
                     input.append(remaining);
                     input.append(' ');
@@ -148,27 +148,43 @@ public class Main {
 
     public static void main(String[] args) throws Exception {
 
-        Path currentDirectory
-                = Paths.get(System.getProperty("user.dir"))
-                        .toAbsolutePath()
-                        .normalize();
+        Path currentDirectory = Paths.get(System.getProperty("user.dir"))
+                .toAbsolutePath()
+                .normalize();
+
+        // Detect if we're running interactively (real TTY) or piped (tester/script)
+        boolean interactive = System.console() != null;
+        BufferedReader pipeReader = interactive
+                ? null
+                : new BufferedReader(new InputStreamReader(System.in));
 
         while (true) {
             System.out.print("$ ");
+            System.out.flush();
 
-            String input = readLineWithCompletion();
+            String input;
+            if (interactive) {
+                input = readLineWithCompletion();
+            } else {
+                input = pipeReader.readLine();
+                if (input == null) {
+                    break; // EOF — tester closed stdin
+                }
+            }
+
             if (input.trim().isEmpty()) {
                 continue;
             }
 
             List<String> parsed = parseCommand(input);
+
             boolean redirectStdout = false;
             boolean redirectStderr = false;
             boolean appendStderr = false;
+            boolean appendStdout = false;
 
             String stdoutFile = null;
             String stderrFile = null;
-            boolean appendStdout = false;
 
             for (int i = 0; i < parsed.size(); i++) {
                 String token = parsed.get(i);
@@ -176,7 +192,6 @@ public class Main {
                 if (token.equals(">") || token.equals("1>")) {
                     redirectStdout = true;
                     stdoutFile = parsed.get(i + 1);
-
                     parsed = new ArrayList<>(parsed.subList(0, i));
                     break;
                 }
@@ -185,7 +200,6 @@ public class Main {
                     redirectStdout = true;
                     appendStdout = true;
                     stdoutFile = parsed.get(i + 1);
-
                     parsed = new ArrayList<>(parsed.subList(0, i));
                     break;
                 }
@@ -193,7 +207,6 @@ public class Main {
                 if (token.equals("2>")) {
                     redirectStderr = true;
                     stderrFile = parsed.get(i + 1);
-
                     parsed = new ArrayList<>(parsed.subList(0, i));
                     break;
                 }
@@ -202,7 +215,6 @@ public class Main {
                     redirectStderr = true;
                     appendStderr = true;
                     stderrFile = parsed.get(i + 1);
-
                     parsed = new ArrayList<>(parsed.subList(0, i));
                     break;
                 }
@@ -215,6 +227,7 @@ public class Main {
             String command = parsed.get(0);
             String[] tokens = parsed.toArray(new String[0]);
 
+            // ── Builtins ────────────────────────────────────────────────────
             if (command.equals("exit")) {
                 break;
             }
@@ -230,52 +243,46 @@ public class Main {
                 }
 
                 if (redirectStdout) {
+                    Path outPath = currentDirectory.resolve(stdoutFile);
                     if (appendStdout) {
-                        Files.writeString(
-                                currentDirectory.resolve(stdoutFile),
+                        Files.writeString(outPath,
                                 output + System.lineSeparator(),
                                 java.nio.file.StandardOpenOption.CREATE,
-                                java.nio.file.StandardOpenOption.APPEND
-                        );
+                                java.nio.file.StandardOpenOption.APPEND);
                     } else {
-                        Files.writeString(
-                                currentDirectory.resolve(stdoutFile),
-                                output + System.lineSeparator()
-                        );
+                        Files.writeString(outPath,
+                                output + System.lineSeparator());
                     }
                 } else {
                     System.out.println(output);
                 }
 
                 if (redirectStderr) {
+                    Path errPath = currentDirectory.resolve(stderrFile);
                     if (appendStderr) {
-                        Files.writeString(
-                                currentDirectory.resolve(stderrFile),
-                                "",
+                        Files.writeString(errPath, "",
                                 java.nio.file.StandardOpenOption.CREATE,
-                                java.nio.file.StandardOpenOption.APPEND
-                        );
+                                java.nio.file.StandardOpenOption.APPEND);
                     } else {
-                        Files.writeString(
-                                currentDirectory.resolve(stderrFile),
-                                ""
-                        );
+                        Files.writeString(errPath, "");
                     }
                 }
 
                 continue;
             }
+
             if (command.equals("pwd")) {
                 System.out.println(currentDirectory);
                 continue;
             }
+
             if (command.equals("cd")) {
                 if (tokens.length < 2) {
                     continue;
                 }
 
-                Path target;
                 String pathArg = tokens[1];
+                Path target;
 
                 if (pathArg.equals("~")) {
                     target = Paths.get(System.getenv("HOME"));
@@ -295,9 +302,12 @@ public class Main {
 
                 continue;
             }
+
+            // jobs builtin — empty implementation, produces no output
             if (command.equals("jobs")) {
                 continue;
             }
+
             if (command.equals("type")) {
                 if (tokens.length < 2) {
                     continue;
@@ -322,20 +332,23 @@ public class Main {
                         System.out.println(cmd + ": not found");
                     }
                 }
+
                 continue;
             }
 
+            // ── External commands ────────────────────────────────────────────
             String executable = findExecutable(command);
 
             if (executable == null) {
                 System.out.println(command + ": command not found");
                 continue;
             }
+
             ProcessBuilder pb = new ProcessBuilder(parsed);
             pb.directory(currentDirectory.toFile());
+
             if (redirectStdout) {
                 File outFile = currentDirectory.resolve(stdoutFile).toFile();
-
                 if (appendStdout) {
                     pb.redirectOutput(ProcessBuilder.Redirect.appendTo(outFile));
                 } else {
@@ -345,7 +358,6 @@ public class Main {
 
             if (redirectStderr) {
                 File errFile = currentDirectory.resolve(stderrFile).toFile();
-
                 if (appendStderr) {
                     pb.redirectError(ProcessBuilder.Redirect.appendTo(errFile));
                 } else {
@@ -355,13 +367,10 @@ public class Main {
 
             Process process = pb.start();
 
-            BufferedReader stdout
-                    = new BufferedReader(
-                            new InputStreamReader(process.getInputStream()));
-
-            BufferedReader stderr
-                    = new BufferedReader(
-                            new InputStreamReader(process.getErrorStream()));
+            BufferedReader stdout = new BufferedReader(
+                    new InputStreamReader(process.getInputStream()));
+            BufferedReader stderr = new BufferedReader(
+                    new InputStreamReader(process.getErrorStream()));
 
             String line;
 
