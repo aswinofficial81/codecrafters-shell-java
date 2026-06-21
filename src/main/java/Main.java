@@ -47,6 +47,22 @@ public class Main {
         }
     }
 
+    static class Job {
+
+        int id;
+        Process process;
+        String command;
+
+        Job(int id, Process process, String command) {
+            this.id = id;
+            this.process = process;
+            this.command = command;
+        }
+    }
+
+    static List<Job> jobs = new ArrayList<>();
+    static int nextJobId = 1;
+
     public static void main(String[] args) throws Exception {
         Scanner scn = new Scanner(System.in);
         HashSet<String> inBuilt = new HashSet<>();
@@ -341,8 +357,17 @@ public class Main {
                         Process process = pb.start();
 
                         if (runInBackground) {
-                            long pid = process.pid();
-                            System.out.println("[1] " + pid);
+                            int jobId = nextJobId++;
+
+                            jobs.add(
+                                    new Job(
+                                            jobId,
+                                            process,
+                                            String.join(" ", commandArgs) + " &"
+                                    )
+                            );
+
+                            System.out.println("[" + jobId + "] " + process.pid());
                         } else {
                             process.waitFor();
                         }
