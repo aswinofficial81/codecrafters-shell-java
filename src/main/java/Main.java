@@ -294,6 +294,8 @@ public class Main {
                         p1.destroy();
                     } catch (Exception ignored) {
                     }
+                    outputThread.join();
+                    System.out.flush();
 
                 } catch (Exception e) {
                 }
