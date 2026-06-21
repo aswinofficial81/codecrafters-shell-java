@@ -62,7 +62,6 @@ public class Main {
     }
 
     static List<Job> jobs = new ArrayList<>();
-    static int nextJobId = 1;
 
     private static void reapJobs() {
         List<Job> completed = new ArrayList<>();
@@ -71,8 +70,8 @@ public class Main {
             if (!job.process.isAlive()) {
                 char marker = ' ';
                 if (i == jobs.size() - 1) {
-                    marker = '+'; 
-                }else if (i == jobs.size() - 2) {
+                    marker = '+';
+                } else if (i == jobs.size() - 2) {
                     marker = '-';
                 }
                 System.out.printf("[%d]%c  %-24s %s%n", job.id, marker, "Done", job.command);
@@ -197,6 +196,20 @@ public class Main {
             argsList.add(currentArg.toString());
         }
         return argsList;
+    }
+
+    private static int getNextJobId() {
+        if (jobs.isEmpty()) {
+            return 1;
+        }
+
+        int max = 0;
+
+        for (Job job : jobs) {
+            max = Math.max(max, job.id);
+        }
+
+        return max + 1;
     }
 
     // ── Main loop ─────────────────────────────────────────────────────────────
@@ -348,8 +361,8 @@ public class Main {
                     Job job = jobs.get(i);
                     char marker = ' ';
                     if (i == jobs.size() - 1) {
-                        marker = '+'; 
-                    }else if (i == jobs.size() - 2) {
+                        marker = '+';
+                    } else if (i == jobs.size() - 2) {
                         marker = '-';
                     }
                     if (job.process.isAlive()) {
@@ -408,8 +421,16 @@ public class Main {
                         Process process = pb.start();
 
                         if (runInBackground) {
-                            int jobId = nextJobId++;
-                            jobs.add(new Job(jobId, process, String.join(" ", commandArgs)));
+                            int jobId = getNextJobId();
+
+                            jobs.add(
+                                    new Job(
+                                            jobId,
+                                            process,
+                                            String.join(" ", commandArgs)
+                                    )
+                            );
+
                             System.out.println("[" + jobId + "] " + process.pid());
                         } else {
                             process.waitFor();
