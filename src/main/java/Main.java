@@ -284,25 +284,22 @@ public class Main {
                     }
                 }
             } else if (cmd.equals("jobs")) {
-                if (redirectErrorFile != null) {
-                    initErrorFile(redirectErrorFile, appendError);
+
+                jobs.removeIf(job -> !job.process.isAlive());
+
+                for (Job job : jobs) {
+
+                    String status = "Running";
+
+                    System.out.printf(
+                            "[%d]+  %-24s %s%n",
+                            job.id,
+                            status,
+                            job.command
+                    );
                 }
-                if (redirectOutputFile != null) {
-                    try {
-                        File f = new File(redirectOutputFile);
-                        if (f.getParentFile() != null) {
-                            f.getParentFile().mkdirs();
-                        }
-                        StandardOpenOption opt
-                                = appendOutput
-                                        ? StandardOpenOption.APPEND
-                                        : StandardOpenOption.TRUNCATE_EXISTING;
-                        if (!appendOutput || !f.exists()) {
-                            Files.writeString(f.toPath(), "", StandardOpenOption.CREATE, opt);
-                        }
-                    } catch (Exception e) {
-                    }
-                }
+
+                continue;
             } else {
                 String pathEnv = System.getenv("PATH");
                 boolean found = false;
