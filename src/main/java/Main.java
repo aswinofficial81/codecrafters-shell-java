@@ -52,6 +52,7 @@ public class Main {
         int id;
         Process process;
         String command;
+        boolean reportedDone = false;
 
         Job(int id, Process process, String command) {
             this.id = id;
@@ -285,31 +286,44 @@ public class Main {
                 }
             } else if (cmd.equals("jobs")) {
 
-                jobs.removeIf(job -> !job.process.isAlive());
-
-                jobs.removeIf(job -> !job.process.isAlive());
+                List<Job> toRemove = new ArrayList<>();
 
                 for (int i = 0; i < jobs.size(); i++) {
 
                     Job job = jobs.get(i);
 
                     char marker = ' ';
-
                     if (i == jobs.size() - 1) {
                         marker = '+';
                     } else if (i == jobs.size() - 2) {
                         marker = '-';
                     }
 
-                    System.out.printf(
-                            "[%d]%c  %-24s %s%n",
-                            job.id,
-                            marker,
-                            "Running",
-                            job.command
-                    );
+                    if (job.process.isAlive()) {
+
+                        System.out.printf(
+                                "[%d]%c  %-24s %s &%n",
+                                job.id,
+                                marker,
+                                "Running",
+                                job.command
+                        );
+
+                    } else {
+
+                        System.out.printf(
+                                "[%d]%c  %-24s %s%n",
+                                job.id,
+                                marker,
+                                "Done",
+                                job.command
+                        );
+
+                        toRemove.add(job);
+                    }
                 }
 
+                jobs.removeAll(toRemove);
                 continue;
             } else {
                 String pathEnv = System.getenv("PATH");
