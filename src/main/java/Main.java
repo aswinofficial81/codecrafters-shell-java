@@ -317,6 +317,8 @@ public class Main {
                 }
             } else if (cmd.equals("jobs")) {
 
+                List<Job> doneJobs = new ArrayList<>();
+
                 for (int i = 0; i < jobs.size(); i++) {
 
                     Job job = jobs.get(i);
@@ -347,24 +349,11 @@ public class Main {
                                 "Done",
                                 job.command
                         );
-                    }
-                }
 
-                List<Job> doneJobs = new ArrayList<>();
-
-                for (Job job : jobs) {
-                    if (!job.process.isAlive()) {
                         doneJobs.add(job);
                     }
                 }
-                for (Job job : doneJobs) {
-                    System.out.printf(
-                            "[%d]+  %-24s %s%n",
-                            job.id,
-                            "Done",
-                            job.command
-                    );
-                }
+
                 jobs.removeAll(doneJobs);
             } else {
                 String pathEnv = System.getenv("PATH");
@@ -445,4 +434,5 @@ public class Main {
             }
         }
     }
+}
 }
